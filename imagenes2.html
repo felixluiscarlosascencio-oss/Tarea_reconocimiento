@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ML5</title>
+
+    <!-- P5.js Facilitarnos la gestion de: canvas, sondio, camara, video -->
+    <script src="https://cdn.jsdelivr.net/npm/p5@1.11.8/lib/p5.min.js"></script>
+
+    <!-- ML5 (ML) Última Version -->
+    <script src="https://unpkg.com/ml5@1/dist/ml5.min.js"></script>
+
+</head>
+<body>
+
+  <style>
+    body{
+      background-color: antiquewhite;
+    }
+  </style>
+  
+  <h1> Reconocimiento por vídeo</h1>
+  <input type="text" id="descripcion" placeholder="Descripcion">
+  <input type="text" id="confianza" placeholder="Confianza">
+
+  <script>
+    let classifier; // ML5
+    let video; // Video (Webcam)
+    let label; // Descripcion
+
+    function preload(){
+      //Reconocimiento de imagenes
+      classifier = ml5.imageClassifier("MobileNet")
+    }
+
+    function setup() {
+      createCanvas(640, 400) // Ancho x alto - Rectangular
+      background(255) //Color de fondo (blanco) - sale color blanco ya que solo le estas mandando 1 valor 
+    
+      //Iniciamos la deteccion de video desde la camara
+      video = createCapture(VIDEO) //P5.js
+      video.size(640, 480) //Ancho x alto - 4k , 2k, FHD, HD, LQ
+      video.hide() //Ocultar el video original (HTML)
+      classifier.classifyStart(video, gotResult) //Clasificar el video y obtener resultados
+    }
+
+    //renderizar CADA FOTOGRAMA DE LA CAMARA  EN EL CANVAS UTILIZAMOS: 
+    function draw() {
+      //CANVAS[0] = VIDEO
+      image(video, 0, 0) //Renderizar el video en el canvas 
+    }
+
+    function gotResult(result){
+      //console.log(result)
+      const nivelConfianza = (result[0].confidence * 100).toFixed(2) //Convertir a porcentaje y limitar a 2 decimales
+      
+      if(nivelConfianza > 50){ //Si el nivel de confianza es mayor al 50%
+      document.getElementById("descripcion").value = `Descripcion: ${result[0].label}`
+      document.getElementById("confianza").value = `Confianza: ${nivelConfianza}%`
+      }else {
+        document.getElementById("descripcion").value = `Descripcion: No se reconoce`
+        document.getElementById("confianza").value = `Confianza: ${nivelConfianza}%`
+      }
+
+    }
+  </script>
+
+</body>
+</html>

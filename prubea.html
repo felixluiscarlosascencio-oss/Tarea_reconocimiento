@@ -1,0 +1,134 @@
+<html>
+
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <title>doodle classifier</title>
+    <!-- P5.js Facilitarnos la gestion de: canvas, sondio, camara, video -->
+    <script src="https://cdn.jsdelivr.net/npm/p5@1.11.8/lib/p5.min.js"></script>
+
+    <!-- ML5 (ML) Última Version -->
+    <script src="https://unpkg.com/ml5@1/dist/ml5.min.js"></script>
+</head>
+
+<body>
+  <script > 
+
+let clasifier; // Variable para el clasificador de ML5
+
+// Variable donde se guardará el botón "clear canvas"
+let clearButton;
+
+// Variable donde se guardará el elemento <p>
+// que mostrará el resultado de la IA
+let resultsP;
+
+// Variable donde se guardará el canvas
+let canvas;
+
+// PRELOAD
+// preload() se ejecuta ANTES de setup()
+// Sirve para cargar modelos, imágenes, sonidos, etc.
+function preload() {
+
+  // Cargar el modelo DoodleNet
+  // Este modelo reconoce dibujos hechos a mano
+  classifier = ml5.imageClassifier("DoodleNet");
+}
+
+// SETUP
+// setup() se ejecuta UNA sola vez
+// cuando inicia el programa
+function setup() {
+
+  // Crear un canvas de 280x280 píxeles
+  // y guardarlo en la variable canvas
+  canvas = createCanvas(280, 280);
+
+  // Pintar el fondo del canvas de color blanco
+  // 255 = blanco
+  background(255);
+
+  // Iniciar reconocimiento en tiempo real
+  // La IA analizará continuamente lo que
+  // se dibuje en el canvas
+  // gotResult() se ejecutará automáticamente
+  // cuando haya resultados
+  classifier.classifyStart(canvas, gotResult);
+
+  // Inicialmente mostrará el texto "label"
+  resultsP = createP("label");
+
+  // El texto del botón será "clear canvas"
+  clearButton = createButton("clear canvas");
+
+  // ejecutar la función clearCanvas()
+  clearButton.mousePressed(clearCanvas);
+}
+
+// LIMPIAR EL CANVA
+// Función para borrar el dibujo
+function clearCanvas() {
+  // Pintar nuevamente el fondo de blanco
+  // Esto elimina todo lo dibujado
+  background(255);
+}
+// DRAW
+// draw() se ejecuta MUCHAS veces por segundo
+// como un bucle infinito
+function draw() {
+
+  // Definir grosor del lápiz
+  // 16 píxeles
+  strokeWeight(16);
+
+  // Definir color del lápiz
+  // 0 = negro
+  stroke(0);
+
+  // Verificar si el mouse está presionado
+  if (mouseIsPressed) {
+
+    // Dibujar una línea desde la posición anterior
+    // del mouse hasta la posición actual
+    // pmouseX = posición X anterior
+    // pmouseY = posición Y anterior
+    // mouseX = posición X actual
+    // mouseY = posición Y actual
+    line(pmouseX, pmouseY, mouseX, mouseY);
+  }
+}
+
+// RESULTADOS DE LA IA
+// Esta función se ejecuta cuando la IA
+// detecta un dibujo
+function gotResult(results) {
+
+  // results es un arreglo de resultados
+  // ordenados por nivel de confianza
+
+  // Obtener la etiqueta principal
+  // Ejemplo: "cat"
+  let label = results[0].label;
+
+  // Obtener nivel de confianza
+  // Ejemplo: 0.98
+  let confidence = results[0].confidence;
+
+  // Actualizar el contenido del párrafo HTML
+  //
+  // nf() sirve para limitar decimales
+  // 0,2 significa:
+  // mínimo 0 enteros y 2 decimales
+  //
+  // Ejemplo final:
+  // cat 0.98
+  resultsP.html(
+    label + " " + nf(confidence, 0, 2) //NF 0 FORMATEA EL NUMERO 
+  );
+}
+  </script>
+</body>
+</html>

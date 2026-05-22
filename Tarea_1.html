@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prueba</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.1.9/p5.min.js"></script>
+  <script src="https://unpkg.com/ml5@0.5.0/dist/ml5.min.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; display: flex; gap: 20px; padding: 20px; }
+    #barras { width: 280px; }
+    .fila { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .nombre { width: 70px; font-size: 13px; color: #555; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+    .barra-fondo { flex: 1; background: #eee; border-radius: 4px; height: 22px; position: relative; }
+    .barra-fill { background: #888; height: 100%; border-radius: 4px; transition: width 0.2s; }
+    .porcentaje { position: absolute; right: 6px; top: 3px; font-size: 12px; color: #fff; }
+  </style>
+</head>
+<body>
+
+  <div id="camara"></div>
+  <div id="barras"></div>
+
+  <script>
+    let classifier;
+    let imageModelURL = './models/models/';
+    let video;
+    let label = "";
+    let etiquetas = [];
+
+    function preload() {
+      classifier = ml5.imageClassifier(imageModelURL + 'model.json');
+    }
+
+    function setup() {
+      createCanvas(320, 260).parent('camara');
+
+      video = createCapture(VIDEO);
+      video.size(320, 260);
+      video.hide();
+
+      video.elt.addEventListener('loadeddata', () => {
+        clasifyVideo();
+      });
+    }
+
+    function draw() {
+      background(255);
+      let flipped = ml5.flipImage(video);
+      image(flipped, 0, 0);
+      flipped.remove();
+
+      fill(0);
+      textSize(16);
+      text(label, 10, 20);
+    }
+
+    function clasifyVideo() {
+      let flipped = ml5.flipImage(video);
+      classifier.classify(flipped, gotResult);
+      flipped.remove();
+    }
+
+    function gotResult(error, results) {
+      if (error) { console.error(error); return; }
+
+      label = results[0].label;
+      actualizarBarras(results);
+      clasifyVideo();
+    }
+
+function actualizarBarras(res) {
+  // Busca el div con id="barras" donde se van a mostrar las filas
+  const barras = document.getElementById('barras');
+
+  // Solo entra aquí la PRIMERA vez (cuando etiquetas está vacío)
+  if (etiquetas.length === 0) {
+
+    // Extrae solo los nombres de cada resultado y los guarda
+    etiquetas = res.map(r => r.label);
+
+    // Por cada nombre crea una fila HTML y la mete en el div#barras
+    barras.innerHTML = etiquetas.map(label => `
+      <div class="fila">
+        <div class="nombre">${label}</div>
+        <div class="barra-fondo">
+          <div class="barra-fill" id="fill-${label}" style="width:0%"></div>
+          <span class="porcentaje" id="pct-${label}">0%</span>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  // Recorre cada resultado que llega de la cámara (pasa cada frame)
+  res.forEach(r => {
+
+    // Convierte confianza de decimal a porcentaje entero (0.99 → 99)
+    let pct = (r.confidence * 100).toFixed(0);
+
+    // Busca la barra de esa clase por su id (ej: fill-Botella)
+    let fill = document.getElementById('fill-' + r.label);
+
+    // Busca el número de esa clase por su id (ej: pct-Botella)
+    let pctEl = document.getElementById('pct-' + r.label);
+
+    // Actualiza el ancho de la barra (ej: width: 99%)
+    if (fill) fill.style.width = pct + '%';
+
+    // Actualiza el texto del porcentaje (ej: 99%)
+    if (pctEl) pctEl.textContent = pct + '%';
+
+  });
+}
+  </script>
+</body>
+</html>
